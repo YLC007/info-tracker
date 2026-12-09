@@ -133,7 +133,7 @@ def write_report(root, task, results, *, demo=False):
             events = {e['after']['id']:e for e in r['changes']}
             rows = [((j['title'],j.get('url')),j.get('location') or '未注明',change_text(events.get(j['id']))) for j in items]
             table(doc,['岗位（点击查看）','地点','较上次'],[3.9,1.4,1.2],rows)
-    folder = root / 'reports'
+    folder = root / '输出'
     folder.mkdir(parents=True, exist_ok=True)
     name = moment.strftime('%Y%m%d-%H%M%S') + '-' + ('演示-' if demo else '') + TASKS[task] + '-' + uuid4().hex[:10] + '.docx'
     with NamedTemporaryFile(dir=folder,suffix='.tmp',delete=False) as f:

@@ -15,9 +15,9 @@ class ReportTest(TestCase):
             config = {'jobs':[{'name':'good','type':'file','path':'jobs.json'},
                               {'name':'missing','type':'file','path':'missing.json'}]}
             for status in ('首次发现','无变化'):
-                before = set((root/'reports').glob('*.docx'))
+                before = set((root/'输出').glob('*.docx'))
                 self.assertEqual(run(config,root,'jobs'),1)
-                path, = set((root/'reports').glob('*.docx'))-before
+                path, = set((root/'输出').glob('*.docx'))-before
                 doc = Document(path)
                 overview = '\n'.join(p.text for p in doc.paragraphs)
                 self.assertIn('成功 1 项，失败 1 项', overview)

@@ -3,7 +3,7 @@
 __pycache__/
 *.py[cod]
 data/
-reports/
+输出/
 config/local.json
 xxl/.env
 xxl/upstream/
