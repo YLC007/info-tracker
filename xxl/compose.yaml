@@ -1,0 +1,43 @@
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?run setup first}
+      MYSQL_DATABASE: xxl_job
+      MYSQL_USER: tracker
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?}
+    volumes:
+      - mysql:/var/lib/mysql
+      - ./upstream/tables.sql:/docker-entrypoint-initdb.d/01.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysql -utracker -p\"$$MYSQL_PASSWORD\" xxl_job -e 'SELECT 1 FROM xxl_job_user LIMIT 1'"]
+      interval: 8s
+      timeout: 4s
+      retries: 30
+  admin:
+    image: xuxueli/xxl-job-admin:3.4.1
+    depends_on:
+      db: {condition: service_healthy}
+    ports: ["127.0.0.1:8080:8080"]
+    environment:
+      TZ: Asia/Shanghai
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/xxl_job?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=Asia/Shanghai
+      SPRING_DATASOURCE_USERNAME: tracker
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD}
+      XXL_JOB_ACCESSTOKEN: ${XXL_TOKEN:?}
+  executor:
+    build: {context: .., dockerfile: xxl/Dockerfile}
+    depends_on: [admin]
+    environment:
+      TZ: Asia/Shanghai
+      XXL_TOKEN: ${XXL_TOKEN}
+      SERPAPI_KEY: ${SERPAPI_KEY:-}
+      TRACKER_CONFIG: ${TRACKER_CONFIG:-config/demo.json}
+    volumes:
+      - ../config:/app/config:ro
+      - ../examples:/app/examples:ro
+      - ../data:/app/data
+      - logs:/logs
+volumes:
+  mysql:
+  logs:

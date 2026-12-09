@@ -1,0 +1,13 @@
+**
+!tracker/
+!tracker/*.py
+!config/
+!config/demo.json
+!examples/
+!examples/*.json
+!xxl/
+!xxl/executor/
+!xxl/executor/pom.xml
+!xxl/executor/src/
+!xxl/executor/src/**
+!xxl/Dockerfile

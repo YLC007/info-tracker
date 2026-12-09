@@ -1,0 +1,6 @@
+{
+  "root": "..",
+  "database": "data/demo.sqlite3",
+  "demo_flights": "examples/flights.json",
+  "jobs": [{"name": "DEMO-jobs", "type": "file", "path": "examples/jobs.json"}]
+}

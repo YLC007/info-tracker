@@ -1,0 +1,3 @@
+[
+  {"id":"DEMO-PVG-SIN","environment":"demo","available":true,"total":"1500.00","currency":"CNY","query":{"origin":"PVG","destination":"SIN","note":"模拟价格，不代表真实报价"}}
+]

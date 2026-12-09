@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "info-tracker"
+version = "0.1.0"
+description = "Flight and recruitment change tracking with XXL-JOB lab"
+requires-python = ">=3.9"
+dependencies = []
+
+[project.scripts]
+info-tracker = "tracker.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["tracker*"]

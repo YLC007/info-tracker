@@ -1,0 +1,11 @@
+.env
+.venv/
+__pycache__/
+*.py[cod]
+data/
+reports/
+config/local.json
+xxl/.env
+xxl/upstream/
+**/target/
+.DS_Store
