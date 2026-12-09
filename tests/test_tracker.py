@@ -5,7 +5,10 @@ from pathlib import Path
 from unittest.mock import patch
 from tracker.store import connect, record
 from tracker.sources import flights, load_jobs
+from tracker.public_fares import best_quote
 from tracker.cli import run
+from tracker.sources import trip_configs
+from datetime import date
 
 class TrackingTest(unittest.TestCase):
     def setUp(self):
@@ -14,6 +17,21 @@ class TrackingTest(unittest.TestCase):
         self.root = Path(temp.name)
         self.db = connect(self.root/'state')
         self.addCleanup(self.db.close)
+
+    def test_three_night_window_across_year_end(self):
+        trips = trip_configs({'date_mode':'next_three_days'}, date(2026,12,30))
+        self.assertEqual([(t['departure_date'],t['return_date']) for t in trips],
+                         [('2026-12-31','2027-01-03'),('2027-01-01','2027-01-04'),
+                          ('2027-01-02','2027-01-05')])
+
+    def test_public_quote_rejects_wrong_dates_currency_and_airport(self):
+        date_label = 'Track prices from Shanghai to Singapore departing 2027-01-01 and returning 2027-01-04'
+        def card(price, currency='Chinese yuan', airport='Shanghai Pudong International Airport'):
+            return f'<div aria-label="From {price} {currency} round trip total. Leaves {airport} at 9 and arrives at Singapore Changi Airport at 15."></div>'
+        page = f'<button aria-label="{date_label}"></button>' + card(100,'US dollars') + card(90,airport='Other') + card(2200)
+        self.assertEqual(best_quote(page,'2027-01-01','2027-01-04','PVG')[0],2200)
+        with self.assertRaises(ValueError):
+            best_quote(page,'2027-01-02','2027-01-05','PVG')
 
     def test_price_transitions(self):
         base = dict(id='roundtrip', available=True, total='1200', currency='CNY')

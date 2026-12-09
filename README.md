@@ -16,21 +16,27 @@ python3 -m tracker.cli --config config/demo.json report
 
 ## 使用真实数据
 
-从 [SerpApi](https://serpapi.com/manage-api-key) 获取自己的密钥，并查看账户额度。默认一次 jobs 最多发起两次搜索，一次 flights 发起一次搜索，网络重试或增加页数会增加请求。配置密钥后，运行命令才会开始采集。
+在项目根目录运行下面的命令即可联网采集招聘信息。个人配置和历史数据只保存在本机。
 
 ```sh
 cp -n config/example.json config/local.json
-cp -n .env.example .env
-# 编辑 .env 填写 SERPAPI_KEY，再将变量导入当前终端
-set -a
-. ./.env
-set +a
 python3 -m tracker.cli run --task jobs
+python3 -m tracker.cli report
 ```
 
-**机票**　在 `config/local.json` 的 flights 中填写 `departure_date` 和 `return_date`（YYYY-MM-DD），并把 enabled 改为 true。然后执行 `python3 -m tracker.cli run --task flights`。默认比较经济舱、1 名成人、人民币、允许转机的往返搜索结果。脚本取[本次返回报价](https://serpapi.com/google-flights-api)中的最低价。不同次的最低价可能来自不同航班，购买前请核对最终行程、行李和价格。更换日期或筛选条件会开始新的比较。
+**招聘**　默认下载 [job_radar 每日发布的岗位快照](https://github.com/lijiaqi-AI-Product-Manager/job_radar/releases/tag/data-latest)，不需要账号或密钥。首次下载约 90 MB，解压需要更多磁盘空间。每次运行会检查上游 SHA-256，未更新时复用本地副本。全量快照暂存在 data/radar，写入跟踪库时只选匹配公司别名、类型为实习、上游未标记关闭且未超过已知截止日的条目。快照可能漏收或滞后，请点击岗位链接核实。首次发现是本机收录时间。岗位关键词和城市可在 jobs 中设置。若使用旧配置，可先用 `--config config/example.json` 体验新版；旧版 `job_search` 适配器仍可使用 SerpApi。
 
-**招聘**　默认通过 [Google Jobs 索引](https://serpapi.com/google-jobs-api)搜索两家公司，每家读取第一页，按 companies 中的雇主名匹配。可修改 query、公司别名、pages、keywords 和 cities。索引可能漏收或延迟，首次发现也可能是以前发布的岗位。请在[哔哩哔哩招聘](https://jobs.bilibili.com/campus/positions)和[华为实习招聘](https://career.huawei.com/cn/campus-recruitment-job-list?recruitmentType=INTERN)核对在招状态。空结果不会触发下架提醒。接入自行导出的列表时，可将该公司配置改为 `{"name":"huawei","type":"file","path":"data/huawei.json"}`，数据格式见 examples/jobs.json。
+**机票**　默认使用 Google Flights 公开搜索页，不需要 API 密钥。每次按上海时间查询明天、后天和大后天出发的三组日期，各停留三晚后返回。每组分别查询浦东和虹桥，共 6 次搜索。脚本核对往返日期、起降机场和结果卡片的人民币往返总价，只保存页面实际显示的最低报价与链接。网页改版、未显示报价或线路校验失败时，该组报错，不更新基线。该价格是去程选择页显示的往返起价，最终返程组合、行李和下单价格需另行确认。
+
+```sh
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements-flights.txt
+.venv/bin/python -m tracker.cli run --task flights
+# 同时执行机票与招聘任务
+.venv/bin/python -m tracker.cli run --task all
+```
+
+默认一人经济舱，允许转机。比较历史时只对照同一机场、同一往返日期和条件。固定出行日期可用 flights.date_mode 设为 fixed 并填 departure_date、return_date。另支持将 flights.provider 设为 serpapi 切换到 [Google Flights API 服务](https://serpapi.com/google-flights-api)，该模式需要在本地 .env 配置 SERPAPI_KEY，每次三组日期通常消耗 3 次搜索。两种来源分别记录历史。
 
 **查看历史**　运行 `python3 -m tracker.cli report` 查看最近 100 条事件。完整采集历史位于 data/live.sqlite3 的 snapshots 表，runs 表记录每个来源的成功或失败。某个来源失败不会覆盖该来源的基线，也不会阻止其他来源。进程返回非零退出码，便于调度器重试。测试命令为 `python3 -m unittest discover -s tests -v`。
 
@@ -46,7 +52,7 @@ python3 -m tracker.cli run --task jobs
 2. 打开 [本机调度中心](http://127.0.0.1:8080/)。初始账号 admin，密码 123456，首次登录后修改。执行器管理中新建 AppName 为 `info-tracker` 的执行器，选择自动注册。等待列表出现 `http://executor:9999/`。如果没有出现，检查 compose logs 中 admin 和 executor 的启动日志及 token。
 3. 在任务管理中新建任务，选择这个执行器，运行模式 BEAN，JobHandler 填 `collect`，任务参数填 `all`（也可用 `jobs` 或 `flights`）。选择单机串行、失败重试 1 次。先点“执行一次”，打开调度日志查看处理结果，首次看到基线，第二次看到零变化。使用错误参数可以练习查看失败原因和重试日志。
 4. 练习定时触发时可设置 CRON `0 0 9 * * ?`（每天上海时间 09:00），保存后点启动。任务仅在 Docker 和本机运行时触发。练习结束可停止任务或执行 `docker compose --env-file xxl/.env -f xxl/compose.yaml down`。数据卷会保留。
-5. 默认执行器使用 demo。真实模式需要先完成上面的本地配置，在已导出 SERPAPI_KEY 的终端执行 `TRACKER_CONFIG=config/local.json docker compose --env-file xxl/.env -f xxl/compose.yaml up -d executor`。可分别建 jobs 和 flights 两个任务并错开时间。并发采集同一数据库会因文件锁失败，下一次重试可继续。
+5. 默认执行器使用 demo。真实模式需要先完成上面的本地配置，在终端执行 `TRACKER_CONFIG=config/local.json docker compose --env-file xxl/.env -f xxl/compose.yaml up -d executor`。可分别建 jobs 和 flights 两个任务并错开时间。并发采集同一数据库会因文件锁失败，下一次重试可继续。
 
 ## 版本控制
 

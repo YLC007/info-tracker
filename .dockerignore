@@ -11,3 +11,4 @@
 !xxl/executor/src/
 !xxl/executor/src/**
 !xxl/Dockerfile
+!requirements-flights.txt

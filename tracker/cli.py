@@ -1,11 +1,12 @@
 import argparse
 import fcntl
 import json
+import os
 import sys
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from .sources import load_jobs, flights, signature
+from .sources import load_jobs, flights, signature, trip_configs
 from .store import connect, record
 
 
@@ -37,7 +38,15 @@ def run(config, root, task):
                         sources.append(('jobs', source['name'] + ':' + signature(source),
                                         lambda s=source: load_jobs(s, root)))
             if task in ('flights', 'all') and config.get('flights', {}).get('enabled', False):
-                sources.append(('flights', 'google-flights', lambda: flights(config['flights'])))
+                for trip in trip_configs(config['flights']):
+                    if trip.get('provider','serpapi') == 'public_page':
+                        from .public_fares import public_fare
+                        for origin in trip['origins']:
+                            name = 'google-page:' + origin + ':' + trip['departure_date']
+                            sources.append(('flights', name, lambda t=trip,o=origin: public_fare(t,o)))
+                    else:
+                        sources.append(('flights', 'google-flights:' + str(trip.get('departure_date')),
+                                        lambda t=trip: flights(t)))
             if task in ('flights', 'all') and config.get('demo_flights'):
                 sources.append(('flights', 'DEMO', lambda: json.loads((root / config['demo_flights']).read_text())))
             if not sources:
@@ -76,6 +85,12 @@ def main():
         config = json.loads(path.read_text())
         root = (path.parent / config.get('root', '..')).resolve()
         if args.command == 'run':
+            envfile = root / '.env'
+            if not os.environ.get('SERPAPI_KEY') and envfile.is_file():
+                for line in envfile.read_text().splitlines():
+                    key, _, val = line.partition('=')
+                    if key.strip() == 'SERPAPI_KEY' and val.strip():
+                        os.environ['SERPAPI_KEY'] = val.strip().strip('"').strip("'")
             return run(config, root, args.task)
         db = connect(root / config.get('database', 'data/tracker.sqlite3'))
         try:

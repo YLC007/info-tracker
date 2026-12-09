@@ -2,7 +2,7 @@
   "root": "..",
   "database": "data/live.sqlite3",
   "flights": {
-    "enabled": false,
+    "enabled": true,
     "origins": [
       "PVG",
       "SHA"
@@ -11,38 +11,36 @@
     "return_date": null,
     "adults": 1,
     "currency": "CNY",
-    "non_stop": false
+    "non_stop": false,
+    "date_mode": "next_three_days",
+    "provider": "public_page"
   },
   "jobs": [
     {
       "name": "bilibili",
       "enabled": true,
-      "type": "job_search",
+      "type": "radar",
       "keywords": [],
       "cities": [],
-      "query": "哔哩哔哩 实习 中国",
       "companies": [
         "哔哩哔哩",
         "bilibili",
         "上海哔哩哔哩科技有限公司"
       ],
-      "pages": 1,
       "allow_empty": true
     },
     {
       "name": "huawei",
       "enabled": true,
-      "type": "job_search",
+      "type": "radar",
       "keywords": [],
       "cities": [],
-      "query": "华为 实习 中国",
       "companies": [
         "华为",
         "Huawei",
         "Huawei Technologies",
         "华为技术有限公司"
       ],
-      "pages": 1,
       "allow_empty": true
     }
   ]

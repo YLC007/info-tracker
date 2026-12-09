@@ -1,7 +1,8 @@
 import json
 import os
 import hashlib
-from datetime import date
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 from decimal import Decimal
 from pathlib import Path
 from .http import request_json
@@ -21,6 +22,9 @@ def load_jobs(source, root):
     """Only complete, explicit snapshots; no absence-as-closure inference."""
     if source['type'] == 'file':
         payload = json.loads((root / source['path']).read_text())
+    elif source['type'] == 'radar':
+        from .radar import internships
+        payload = internships(source, root)
     elif source['type'] == 'job_search':
         payload = search_jobs(source)
     elif source['type'] == 'json_api':
@@ -87,9 +91,17 @@ def search_jobs(source):
     return list(items.values())
 
 
+def trip_configs(config, today=None):
+    if config.get('date_mode') != 'next_three_days':
+        return [config]
+    today = today or datetime.now(ZoneInfo('Asia/Shanghai')).date()
+    return [{**config, 'departure_date': str(today + timedelta(days=n)),
+             'return_date': str(today + timedelta(days=n+3))} for n in (1, 2, 3)]
+
+
 def flights(config):
     depart, back = (date.fromisoformat(config[k] or '') for k in ('departure_date', 'return_date'))
-    if not date.today() <= depart <= back:
+    if not datetime.now(ZoneInfo('Asia/Shanghai')).date() <= depart <= back:
         raise ValueError('Set future departure and return dates in order')
     query = dict(engine='google_flights', type=1, departure_id=','.join(config['origins']),
                  arrival_id='SIN', outbound_date=str(depart), return_date=str(back),
