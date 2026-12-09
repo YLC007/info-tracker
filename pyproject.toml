@@ -7,7 +7,7 @@ name = "info-tracker"
 version = "0.1.0"
 description = "Flight and recruitment change tracking with XXL-JOB lab"
 requires-python = ">=3.9"
-dependencies = []
+dependencies = ["python-docx>=1.2,<2"]
 
 [project.scripts]
 info-tracker = "tracker.cli:main"

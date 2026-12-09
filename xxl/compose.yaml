@@ -37,6 +37,7 @@ services:
       - ../config:/app/config:ro
       - ../examples:/app/examples:ro
       - ../data:/app/data
+      - ../reports:/app/reports
       - logs:/logs
 volumes:
   mysql:

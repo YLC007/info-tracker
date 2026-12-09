@@ -26,6 +26,8 @@ def lock(path):
 
 def run(config, root, task):
     dbpath = root / config.get('database', 'data/tracker.sqlite3')
+    from .word_report import write_report
+    results = []
     failures = 0
     with lock(dbpath.with_suffix('.lock')):
         db = connect(dbpath)
@@ -52,6 +54,7 @@ def run(config, root, task):
             if not sources:
                 raise ValueError('No enabled sources for this task; configure live inputs first')
             for kind, name, fetch in sources:
+                items, changes = [], []
                 try:
                     items = fetch()
                     changes = record(db, kind, name, items)
@@ -64,11 +67,15 @@ def run(config, root, task):
                     # Errors are intentionally concise; do not persist credentials/response bodies.
                     message = str(exc) if type(exc) in (RuntimeError, ValueError) else type(exc).__name__ + ': check config, API response and schema'
                     print(json.dumps({'source': name, 'status': 'error', 'message': message}), file=sys.stderr)
+                results.append(dict(kind=kind,name=name,items=items if success else [],
+                                    changes=changes if success else [],error=None if success else message))
                 with db:
                     db.execute('INSERT INTO runs(time,source,success,message) VALUES(?,?,?,?)',
                                (datetime.now(timezone.utc).isoformat(), name, success, message))
         finally:
             db.close()
+    report = write_report(root, task, results, demo=bool(config.get('demo_flights')))
+    print(json.dumps({'word_report':str(report)}, ensure_ascii=False))
     return 1 if failures else 0
 
 
